@@ -1,0 +1,310 @@
+                        ASSEMBLY THINGS TO KNOW.
+                    ===============================
+1. AT&T alignment syntax 
+    > when a function is called, the stack pointer (RSP/ESP) must be aligned to a multiple of 16. This is a requirement of the x86-64 architecture and is necessary for proper function calling conventions and to ensure that the called function can access its arguments and local variables correctly.
+    > In AT&T syntax, the instruction "andl $-16, %esp" is used to align the stack pointer to a multiple of 16 by clearing the lower 4 bits of the stack pointer. This ensures that the stack is properly aligned before making a function call. 
+        * Align means the position of the stack pointer is a multiple of 16, which is required for function calls in x86-64 architecture.
+    > The alignment code is not visible in intel syntax because the compiler automatically handles stack alignment for you when generating the assembly code. In contrast.
+    > the "andl" code is also not found in 64 bit systems since its already aligned during a function call.
+
+
+2. CFI (Call Frame Information) directives
+    > CFI directives are used to provide information about the call stack and how to unwind it during exceptions or debugging. They help the debugger understand how to restore the previous state of the program when a function returns or when an exception occurs.
+    > ignore all the .cfi_* directives for now, as they are mainly used for debugging and exception handling purposes.
+
+
+3. leave instruction.
+    > if you see the leave instruciton at the end of a function, its a shorthand for:
+        EG.
+            move %ebp, %esp  ; restore the stack pointer to the value of the base pointer
+            pop %ebp        ; restore the old base pointer from the stack
+
+
+4. shadow space (the sub rsp, 48 instruction in windows (intel syntax.))
+    > in windows x64, there is a shadow space rule (Not present in linux) that requires the caller to allocate 32 bytes of space on the stack before calling a function, which is used to store the return address and the first four arguments of the called function.
+    so:
+        [32 bytes] - Window's shadow space
+        [16 bytes] - Local variables (in this case, the variable 'age' which is 4 bytes, and some padding to align to 16 bytes)
+
+    > This means if the total size of the local variables is close to 16 bytes, the compiler will pad the size to the closest mutliple of 16. After which if in windows x64, the compiler will add 32 bytes for the shadow space.
+        EG.
+            c code:
+                int main() {
+                    int age = 23; // size of 4 bytes
+                    uint64_t big_number = 9000000000000000000; // size of 8 bytes
+                    uint32_t medium_number = 2000000000; // size of 4 bytes
+                    int8_t small_number = 120; // size of 1 byte
+                    return 0;
+                } // total size of variables is 17 bytes. so the compiler will pad it to 32 bytes (the closest multiple of 16).
+
+            assembly code:
+                [32 bytes] - Window's shadow space
+                [32 bytes] - Local variables (age, big_number, medium_number, small_number, and some padding to align to 16 bytes).
+
+                sub rsp, 64 ; 
+
+
+5. using stdint.h header for fixed-width integer types.
+    > For better practice use the stdint.h header instead of using the standard integer types:
+        - int8_t char_similar = 120; // size of 1 byte
+        - int16_t short_similar = 30000; // size of 2 bytes
+        - int32_t int_similar = 2000000000; // size of 4
+        - int64_t long_similar = 9000000000000000000; // size of 8 bytes
+
+
+6. how data is stored in the stack.
+    EG.
+        [rbp - 1]   - char_similar (1 byte)
+        [rbp - 2]   - long_similar (8 bytes)
+        [rbp - 3]   - long_similar (8 bytes)
+        [rbp - 4]   - long_similar (8 bytes)
+        [rbp - 5]   - long_similar (8 bytes)
+        [rbp - 6]   - long_similar (8 bytes)
+        [rbp - 7]   - long_similar (8 bytes)
+        [rbp - 8]   - long_similar (8 bytes)
+        
+            - a long_similar (8 byte) is stored in 8 bytes of memory, so it occupies 8 bytes in the stack. If we have multiple long_similar variables, they will be stored in consecutive 8 byte blocks in the stack. The char_similar variable (1 byte) is stored in a single byte of memory, so it occupies 1 byte in the stack. The remaining bytes in the stack may be used for padding to ensure proper alignment of the variables.
+
+
+7. number of values per the byte count.
+    - To get the total number of values that can be stored from the byte size we use the equation:
+        2^(byte count)
+            EG.
+                int8_t char_similar = 43; 1 bytes = 2^8 = 256 values.
+                                            unsigned = 0 - 255
+                                            signed = 256 / 2 = -128 - 127
+
+                uint16_t int_similar = 6300000; 2 bytes = 2^16 = 65535 values 
+                                                    unsigned = 0 - 65535
+                                                    signed = 65535 / 2 = -32768 - 32767
+
+                int32_t apd = 1234; 4 bytes = 2 ^ 32 = 4.3 million.
+                                            unsigned = 0 - 4.3 million
+                                            signed = -2.1 mil - 2.1 mil 
+
+                int64_t long_long_similar = 123435453534534; 8 bytes = 2 ^ 64 = 18 Billion
+                                            unsigned = 0 - 18 Bill
+                                            signed = -9 Bill - 9 Bill 
+
+
+8. common specifiers.
+    %x : 32-bit unsigned int, prints lowercase hex.
+    %X : 32-bit unsigned int, prints uppercase hex.
+    %p : void* / 64-bit pointer from RSI, prints as address in hex. We use void * because the specifier is defined as a generic object pointer and void * is a generic object-pointer type.
+    %s : char* / address of a string from rsi. reads bytes until null terminator.
+    %c : char / single byte from sil (low byte of rsi)
+    %f : float/double from xmm0 register. (float is promoted to double by printf)
+    %ld : long / 64-bit signed int from RSI. int64_t (LINUX)
+    %lu : long / 64-bit unsgned uint64_t (LINUX)
+    %lld : long long / int64_t 64-bit signed (SAFE FOR LINUX + WINDOWS ) 
+    %llu : long long / uint16_t 64-bit unsigned (SAFE FOR LINUX + WINDOWS )
+    %d : 32 Bit signed int from ESI 
+    %u : 32-bit unsigned int from ESI.
+    %hd : int16_t / short 16-bit signed 
+    %hu : uint16_t / unsigned short 16-bit unsigned 
+    %hhd : int8_t / signed char 8-bit signed
+    %hhu : uint8_t / unsigned char 8-bit unsigned
+    %td : ptrdiff_t / pointer subtraction results 
+    %zu : size_t / sizeof() results 
+            
+            
+
+9. Linux and windows argument register differences.
+    1st Argument
+        > Linux : RDI 
+        > Windows x64 : RCX 
+
+    2nd Argument 
+        > Linux : RSI 
+        > Windows x64 : RDX 
+
+    3rd Argument 
+        > Linux : RDX 
+        > Windows x64 : R8
+
+    4th Argument 
+        > Linux : RCX 
+        > Windows x64 : R9
+
+    EG.
+        int main(){
+            int x = 23; // 32 bit - 4 bytes 
+            printf("x = %d\n", x) // has two arguments.
+        }
+           
+            * The format string "x = %d\n" - This is the pointer (an address). Goes to RDI.
+            * The value of x (an interger). Goes to ESI (the 32-bit lower half of RSI) - because x is a 32-bit int, we only need 32 bits.
+
+
+10. strings in C .
+    - when a string is stored in c, it automatically appends a null terminator (\0) to the end of your text.
+    - So a word like "HELLO" (5 characters) actually takes up 6 bytes in memory. in Raw hex dump, it looks like this:
+        EG.
+            48 45 4C 4C 4F 00 
+
+    - It does this because C doesn't store the length of a string, it has no way of knowing where the string will end.
+    - When you write a string, it stores it as a comtinues array of characters in memory and gives you a pointer to the very first byte (in our case H).
+    - To solve this, C relies on the null terminator (0x00).
+    - When you pass a string to a function like printf, the program starts at the provided memory address and iterates forward byte by byte, until it hits 0x00.    
+    - This tells the CPU "stop reading, the strings ends here"
+    - In mordern languages like python, Java, Rust and modern C++ (std::string) handle strings by wrapping them in a data structure which:
+        * Stores the raw characters.
+        * stores an interger tracking the exact length of the string.
+    
+    - null terminator and write()
+        * Write has no concept of c strings.
+        
+
+11. byte vs bit in intergers and characters.
+    - 1 byte = 1 character 
+        A = 1 byte 
+        AB = 2 bytes 
+
+    - a bit is a state of either 0 or 1.
+    - in case of integers it matter with the data structure you use to store it:
+        int age = 23; size is 4 bytes / 32 bits . max of 65535;
+        int8_t age = 24; size is 1 byte / 8 bits . max of 255; 
+    
+
+12. memory sections, .rodata and .LCO 
+    - A compiled binary (a windows .exe or a linux ELF file) is divided into named sections, each mapped into RAM with different permissions when the OS loads the program.
+        i. .text 
+            > Contains compiled machine code.(Every push rbp, every call printf lives here)
+            > The OS maps it read-only and executable - no writes allowed at runtime, preventing self-modifying code accidents.
+
+        ii. .rodata (read-only data)
+            > holds constants fixed at compiled time: string literals like "hello\n" switch-statement jump tables, floating-point constants.
+            > The OS maps it strictly read-only at the hardware page level.
+            > Any write to .rodata triggers an immediate segfault - This is why modifying a string literal crashes your program.
+
+        iii. .data 
+            > Holds unitialised global and static variables, data that exists for the whole program lifetime and can be changed at runtime. (e.g int global_score = 100). Outside any function lives here. The OS maps it read-write.
+
+        iv. .bss 
+            > holds unitialised global and statics. 
+            > it takes zero space in the binary file itself.
+            > The OS allocates a zeroed region of RAM at load time.(e.g. int counter)
+            > at file scope occupies .bss.
+
+        v. .LC0
+            > when the compiler sees a string literal it stores the bytes in .rodata and sticks a label on the first byte.
+            > LC stands for Local Constant. 
+            > The 0 is a counter (next literal = .LC1) 
+            > The label lets the compiler refer back to that location by name. 
+                EG
+                    # in x64 systems.
+                    lea rdi, .LCO[rip]  ; RIP (instruction pointer "points to the next instruction") + offset = .LC0 address 
+
+                    # in x32 systems.
+                    mov edi, OFFSET FLAT:.LC0  ; the 32-bit address baked into the instruction.
+
+                        * always remember that the cpu will send back the address of the first letter sotred (.LC0) and we can move along (.LC1 ...) to get the entire string.
+        
+        vi. heap
+            > used when you are requesting memory dynamically at runtime:
+                i. malloc
+                ii. calloc
+                iii. realloc
+                iv. free
+                    EG.
+                        int *p = malloc(sizeof(int)) 
+
+13. float rule in windows and linux
+    - THE FLOAT RULE IS NOT PRESENT IN WINDOWS.
+    - Before any variadic function call (printf, scanf - functions that take variable number of arguments), the Linux ABI requires setting AL (low byte of RAX) to the count of float arguments in XMM registers.
+    - This produces the "mov eax, 0" you see before printf on Godbolt.
+        EG.
+            ; Linux - before printf("x=%d\n", x);
+            lea rdi, .LC0[rip]  ; arg1 : format string.
+            mov esi, DWORD PTR [rbp-4]  ; arg2 : x value
+            mov eax, 0  ; Linux-only : 0 floats args in XMM.
+            call printf         ; 
+
+            ; Windows - same call;
+            lea rax, .LC0[RIP]
+            mov rcx, rax    ; arg1 goes to RCX.
+            mov EDX, DWORD PTR [rbp - 4]  ; arg 2 goes to RDX.
+            call printf         
+
+
+14. leave in Linux and Windows 
+    - Linux GCC uses leave to replace mov rsp, rbp and pop rbp.
+    - Windows GCC use the explicit calls instead.
+
+
+15. c runtime initialization.
+    - windows MinGW uses call __main newar the start of your main() to initialize the c runtime.
+    - Lnux handles this transparently through the dynamic linker before main() runs.
+    - If you see call __main, you are looking at a windows binary.
+
+
+16.  stdin, stout and stderr 
+    - Every process starts with 3 pre-opened file descriptors (small intergers the OS uses to identify open I/O channels)
+        EG.
+            0 = stdin standard input = keyboard by default 
+            1 = stdout standard output = terminal by default.
+            2 = stderr standard error = terminal by default, seperate stream.
+
+    - scanf() calls read(0, buffer, n) internally - it blocks waiting for keyboard input on fd 0.
+    - printf() ultimately calls write(1, buffer, n).
+    - fprintf(stderr, ...) calls write (2, ...).
+    - The 2 output streams matter when redirecting:
+        EG.
+            ./prog > out.txt    ; stdout to file, stderr still on terminal
+            ./ prog 2> err.txt      ; stderr to file, stdout on terminal.
+            ./prog > out.txt 2>&1   ; both streams to the same file.
+        
+    - Null terminator and write() 
+        * write() has no concept of C strings.
+        * It writes exactly the byte count you pass and stops, no null terminator processing.
+        * The null byte exists at the end of every C string literal in .rodata, but you must not count it unless you specifically want to send a null byte to the terminal.
+        * printf() processes its format string by walking bytes until it hits 0x00.
+            EG.
+                write(1, "hello\n", 6); // sends exactly 6 bytes : h e l l 0 \n 
+                write(1, "hello\n", 7); // sends 7 bytes including the \0 
+
+
+17. Recursive and stack overflow
+    - The stack is a fixed-size region allocated by the OS at process start.
+        * Linux default 8MB
+        * windows default 1MB
+    - Every function call adds a frame (return address (8 bytes) + saved RBP (8 Bytes) + Locals)
+    - Recursive function with one int local uses roughly 32-48 bytes per call on 64-bit Linux.
+    - At 8MB and 48 bytes per frame you exhaust the stack after roughly 175000 recursive calls.
+    
+    - When the stack grows into an unmapped memory page the OS sends a signal (SIGSEGV on Linux, a structured exception in windows) and the process terminates with a stack overflow message.
+    - This is the OS hardware memory protection triggering. 
+    
+
+18. return values (RAX in linux and windows)
+    - Both systems agree : interger and pointer return values go in RAX before the function returns.
+        EG. 
+            return 0; -> mov eax, 0    
+            return x; -> mov, eax, [rbp - 4]
+            return &x; -> lea rax, [rbp - 4]
+
+    - the compiler uses the narrowest register that fits the return type. 
+            - int -> EAX (32-bit, zero-extended to RAX)
+            - char -> AL (8-bit)
+            - pointer or int64_t -> full 64-bit RAX.
+            - Float and double return value go to XMM0 on both platforms.
+            ** THIS IS THE REASON IN 64-BIT YOU WILL SEE A 32 BIT REGISTER BEING USED INSTEAD OF ITS 32-BIT VARIENT"
+    - The calling function reads RAX immediately after CALL returns. 
+    - The OS reads RAX from main() as the process exit code. 
+    - return 0 signals success.
+    - Any non-zero value is an error code readable with the echo $? on linux or echo %ERRORLEVEL% on windows.
+
+
+19. AT&T parentheses vs Intel brackets
+    - the () brackets in AT&T is exactly equivalent to [] in intel.
+    - both mean "go to the address in memory"
+    - the format in AT&T is offset(register)
+        EG.
+            Intel : mov eax, [rbp - 4]  -> read from address rbp - 4
+            AT&T  : movl -4(%rbp), %eax -> same thing.
+
+            Intel : move eax, [rsp + 12] 
+            AT&T  : movl 12(%rsp), eax 
+
+
+20. 

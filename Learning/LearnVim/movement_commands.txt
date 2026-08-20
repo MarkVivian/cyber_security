@@ -359,3 +359,17 @@ kk:
         press :%s/old/new/gci to replace all occurrences of "old" with "new" in the entire file with confirmation before each replacement, ignoring case
                 OR
         press :s/old/new/gci to replace all occurrences of "old" with "new" in the current line with confirmation before each replacement, ignoring case
+
+
+                TOGGLE CASES.
+        -------------------------
+1. change string case to uppercase or lowercase 
+    EG.
+        press v to enter visual mode 
+                AND 
+        press u  (lowercase)
+                OR 
+        press U (uppercase)
+                
+
+                

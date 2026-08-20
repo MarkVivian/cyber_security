@@ -42,9 +42,11 @@ Visual mode:
 
 			press down arrow key (line wise)
 
-				OR
 
-			press ctrl + v (block wise)
+Visual Block 
+	- This selects a rectangular area allowing you to select multiple points in different lines 
+		EG.
+			press ctrl + v 
 
 
 Command line mode:

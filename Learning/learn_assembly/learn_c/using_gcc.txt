@@ -1,0 +1,114 @@
+                            GCC COMMANDS.
+                        ==================
+1. To compile a C file to an executable:
+    $ gcc -o output_file input_file.c 
+        OR 
+    gcc input_file.c -o output_file
+
+        > replace the output file per the OS your using:
+            Windows: output_file.exe
+            Linux/Mac: output_file
+
+
+2. To compile a C file to assembly code:
+    $ gcc -S input_file.c -o output_file.s
+        OR 
+    $ gcc input_file.c -S -o output_file.s
+
+        > replace the output file per the OS your using:
+            Windows: output_file.asm
+            Linux/Mac: output_file.s
+
+        > To compile to 32-bit or 64-bit assembly, add the -m32 or -m64 flag respectively:
+            $ gcc -S -m32 input_file.c -o output_file.s
+            $ gcc -S -m64 input_file.c -o output_file.s
+
+        > To specify the syntax of the assembly output, use the -masm option:
+            $ gcc -S -masm=intel input_file.c -o output_file.s
+            $ gcc -S -masm=att input_file.c -o output_file.s
+
+3. Compiling with Optimization:
+    $ gcc -O2 input_file.c -o output_file
+        OR 
+    $ gcc input_file.c -O2 -o output_file
+
+        > Optimization levels:
+            -O0: No optimization (mirrors the source code closely, useful for debugging)
+            -O1: Basic optimization
+            -O2: Moderate optimization (recommended for most cases)
+            -O3: Aggressive optimization (may increase compilation time and binary size)
+
+
+4. warning flags reference:
+    -Wall 
+        * the baseline.
+        * Catches common, almost-always-real bugs.
+            EG.
+                gcc -Wall -c file.c 
+
+        * unused variables, missing return statements, comparison always true/false, etc.
+
+    -Wextra
+        * Adds more, slightly less universally "always a bug" but still valuable.
+            EG.
+                gcc -Wall -Wextra -c file.c 
+                
+        * Unused function parameters, signed/unsigned comparisons, missing field initializers.
+
+    - Wconversion
+        * implicit type narrowing that changes a value (our overflow case).
+            EG.
+                gcc -Wconversion -c file.c
+
+                // int16_t x = 60000; -> Warning : conversion from int to int16_t changes value.
+
+    -Wsign-conversion
+        * implicit signed<->unsigned conversion.
+            EG.
+                gcc -Wsign-conversion -c file.c 
+
+                // unsigned int u = -1; -> warning : negative value implicitly converted to unsigned.
+
+    -Wformat 
+        * printf/scanf specifier mismatches (verified above - exactly our bug class).
+            EG.
+                gcc -Wformat -c file.c
+
+                //long x = 90000000L;
+                //printf("%d\n", x); -> format '%d' expects int, but argument has type long.
+                // (suggests %ld - this catches EVERY specifier mistake we've made)
+
+    -Wshadow 
+        * a variable hides another variable of the same name.
+            EG.
+                int v = 1;
+                { int v = 2; }    // → warning: declaration of 'v' shadows a previous local
+
+    -Wpedantic 
+        * strict ISO C compliance, flags compiler-specific extensions.
+            EG.
+                gcc -Wpedantic -c file.c
+
+    -Werror 
+        * escalates every warning into a hard error (forces fixes before it compiles).
+            EG.
+                gcc -Wall -Wextra -Werror -c file.c
+
+    -fsanitize=address (ASan) 
+        * runtime detector for buffer overflows and use-after-free.
+            EG.
+                gcc -fsanitize=address -g -o prog file.c && ./prog
+                //  crashes immediately with a detailed report the INSTANT you read/write out of bounds
+
+    -fsanitize=undefined (UBSan) 
+        * runtime detector for undefined behaviour, 
+        * including signed integer overflow (the one case -Wconversion can't always catch
+        * because it's a compile-time-only check; this one catches it happening live).
+            EG.
+                gcc -fsanitize=undefined -g -o prog file.c && ./prog
+                
+
+5. the one combination worth memorising for everyday use:
+    EG.
+        gcc -Wall -Wextra -Wconversion -Wshadow -Wformat -g -o prog file.c 
+        

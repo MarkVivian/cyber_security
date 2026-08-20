@@ -24,6 +24,7 @@
 
                     addi $t0, $t1, 5   ; MIPS syntax (t0 is destination, t1 is source, 5 is immediate)
                            
+                           
 - Most arithmetic and logic instructions automatically update the RFLAGS register as a side effect.
     ZF (Zero Flag)
         > Set to 1 if the result is exactly zero

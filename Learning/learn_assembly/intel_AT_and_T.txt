@@ -1,0 +1,109 @@
+                            INTEL VS AT&T
+                        ====================
+- How to recognize one over the other:
+    |  Signal        | AT&T Syntax      |  Intel Syntax         |
+    |----------------|------------------|-----------------------|
+    |  Register      | %eax, %ebx       |    eax, ebx           |
+    |  Immediate     | $0x1, $23        |    0x1, 23            |
+    | Memory access  | (%eax), 12(%ebx) |    (eax), [ebx+12]    |
+    | Instructions   |  movl, addl      |    mov, add           |  
+    | Operand order  |  source, dest    |    dest, source       |
+
+- Pertaining to memory access:
+    12[ebx] == [ebx+12] in Intel syntax == 12(%ebx) in AT&T syntax
+    -12[ebx] == [ebx-12] in Intel syntax == -12(%ebx) in AT&T syntax
+    [eax] == (%eax) in AT&T syntax
+
+            C CODE EXAMPLE
+        ----------------------
+#include <stdio.h>
+int main(){
+    int age = 23;
+    return 0;
+}
+
+                AT&T SYNTAX ASSEMBLY CODE EXPLANATION
+            -------------------------------------------
+    .file	"test.c"
+    .def	___main;	.scl	2;	.type	32;	.endef
+    .text
+    .globl	_main
+    .def	_main;	.scl	2;	.type	32;	.endef
+_main:
+LFB10:
+    .cfi_startproc  > This directive marks the beginning of a function boundary.
+    pushl	%ebp
+    .cfi_def_cfa_offset 8   > This directive tells the debugger that the canonical frame address (CFA) is now 8 bytes above the current stack pointer (esp). This is because we just pushed the old base pointer (ebp) onto the stack, which takes up 4 bytes, and the return address from the call to main() also takes up 4 bytes, for a total of 8 bytes.
+    .cfi_offset 5, -8       
+    movl	%esp, %ebp
+    .cfi_def_cfa_register 5 > This directive tells the debugger that the base pointer (rbp) is now being used as the canonical frame address (CFA) register, which is used to calculate the location of local variables and function arguments on the stack.
+                            > the 5 in .cfi_def_cfa_register 5 refers to the register number for rbp in the x86 architecture.
+                            > the register number for rsp is 4, and for rax is 0.
+    andl	$-16, %esp
+    subl	$16, %esp
+    call	___main     > this is a windows specific function that is called at the beginning of main() to perform some initialization tasks before the user-defined code in main() is executed. Its not present in linux.
+    movl	$23, 12(%esp)
+    movl	$0, %eax    > tells the OS that the program executed successfully, and is a convention in C programming.
+                        > the return value of main() is stored in the eax register, and the OS checks this value in that register (eax) to determine if the program executed successfully (0) or if there was an error (non-zero). 
+
+    leave               > This instruction is a shorthand for the following two instructions:
+                        > movl %ebp, %esp  ; restore the stack pointer to the value of the base pointer
+                        > popl %ebp        ; restore the old base pointer from the stack
+
+    .cfi_restore 5  > This directive tells the debugger to restore the value of the base pointer (rbp) from the stack, which was saved at the beginning of the function. It helps the debugger understand how to unwind the stack correctly when the function returns or when an exception occurs.
+    .cfi_def_cfa 4, 4
+    ret
+    .cfi_endproc  > This directive marks the end of a function boundary.
+LFE10:
+    .ident	"GCC: (MinGW.org GCC-6.3.0-1) 6.3.0"
+
+            EXPLANATION.
+        ------------------
+$ : It's used in AT&T syntax to indicate an immediate value (a constant). For example, $23 means the constant value 23.
+
+.cfi_* : CFI (Call Frame Information) directives are used to provide information about the call stack and how to unwind it during exceptions or debugging. They help the debugger understand how to restore the previous state of the program when a function returns or when an exception occurs.
+        - You can ignore these directives for now, as they are mainly used for debugging and exception handling purposes.
+
+% : In AT&T syntax, registers are prefixed with %. For example, %ebp refers to the base pointer register, and %esp refers to the stack pointer register.
+
+andl $-16, %esp : In AT&T syntax, since the cpu requires the stack pointer to be a multiple of 16 at the moment of a function call, this instruciton is used to align the stack pointer (RSP/ESP) to the nearest multiple of 16.
+
+                    INTEL SYNTAX ASSEMBLY CODE EXPLANATION
+                ---------------------------------------------
+	.file	"test.c"
+	.intel_syntax noprefix
+	.text
+	.globl	"main"
+	.def	"main";	.scl	2;	.type	32;	.endef
+	.seh_proc	"main"
+"main":
+	push	rbp
+	.seh_pushreg	rbp
+	mov	rbp, rsp
+	.seh_setframe	rbp, 0
+	sub	rsp, 48
+	.seh_stackalloc	48
+	.seh_endprologue
+	call	"__main"
+	mov	DWORD PTR -4[rbp], 23
+	mov	eax, 0
+	add	rsp, 48
+	pop	rbp
+	ret
+	.seh_endproc
+	.def	"__main";	.scl	2;	.type	32;	.endef
+	.ident	"GCC: (x86_64-win32-seh-rev1, Built by MinGW-Builds project) 16.1.0"
+
+            EXPLANATION.
+        --------------------
+sub rsp, 48 : 
+            > in windows x64, there is a shadow space rule (Not present in linux) that requires the caller to allocate 32 bytes of space on the stack before calling a function, which is used to store the return address and the first four arguments of the called function.
+            so:
+                [32 bytes] - Window's shadow space
+                [16 bytes] - Local variables (in this case, the variable 'age' which is 4 bytes, and some padding to align to 16 bytes)
+
+NB : WHY ARE WE SUBTRACTING 16 INSTEAD OF ANY OTHER NUMBER?
+    > The reason we subtract 16 from the stack pointer (RSP/ESP) is to ensure that the stack is properly aligned to a 16-byte boundary before making a function call. This is a requirement of the x86-64 calling convention, which states that the stack pointer must be aligned to a 16-byte boundary at the moment of a function call.
+
+    > As long as the value is a multiple of 16, it will work correctly.
+    > In this case, since the total bytes of the variables is 4 bytes (for the integer 'age') we pad it with 12 bytes to make it a total of 16 bytes.
