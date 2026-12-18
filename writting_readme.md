@@ -4,41 +4,28 @@
 This guide is designed to be your complete instruction book for writing and formatting Markdown files.
 
 ## Table of Contents
-1.  [Headers](#headers-from-largest-to-smallest)
-2.  [Text Styling](#text-styling)
-3.  [Paragraphs and Line Breaks](#paragraphs)
-4.  [Indentation and Blockquotes](#blockquotes)
-5.  [Lists](#lists)
-    - [Unordered Lists](#unordered-lists)
-    - [Ordered Lists](#ordered-lists)
-    - [Task Lists](#task-lists)
-    - [Nested Lists](#nested-lists)
-6.  [Code Formatting](#code-formatting)
-    - [Inline Code](#inline-code)
-    - [Code Blocks](#code-blocks)
-7.  [Links](#links)
-8.  [Images](#images)
-9.  [Tables](#tables)
-10. [Horizontal Rules](#horizontal-rules)
-11. [Advanced Formatting & GitHub-Specific Features](#advanced)
-    - [Collapsible Sections](#collapsible-sections)
-    - [Keyboard Keys](#keyboard-keys)
-    - [Emojis](#emojis)
-    - [Badges](#badges)
-    - [Anchors](#anchors)
-    - [Footnotes](#footnotes)
-    - [Highlighting](#highlighting)
-    - [Strikethrough](#strikethrough)
-    - [GitHub Mentions, Issues, and Commits](#github-specifics)
-12. [Using HTML in Markdown](#html)
-13. [Escaping Characters](#escaping)
-14. [Best Practices for READMEs](#best-practices)
+- [ MARKDOWN FORMATTING GUIDE ](#-markdown-formatting-guide-)
+  - [Table of Contents](#table-of-contents)
+  - [Headers (from largest to smallest):](#headers-from-largest-to-smallest)
+  - [Text Styling:](#text-styling)
+  - [Lists](#lists)
+  - [Links](#links)
+  - [Images](#images)
+  - [Code Blocks](#code-blocks)
+  - [Tables](#tables)
+  - [Blockquotes](#blockquotes)
+  - [Horizontal Rules](#horizontal-rules)
+  - [Task Lists](#task-lists)
+  - [Collapsible sections](#collapsible-sections)
+  - [Keyboard Keys](#keyboard-keys)
+  - [Emojis:](#emojis)
+  - [Installation](#installation)
 
 ---
 
 ## Headers (from largest to smallest):
 - # Title (H1)# 
-- ## Section (H2)##`
+- ## Section (H2)##
 - ### Subsection (H3)###
 - #### Sub-subsection (H4)####
 - ##### Small header (H5)#####

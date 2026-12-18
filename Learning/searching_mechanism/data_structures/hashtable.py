@@ -1,3 +1,7 @@
+'''
+
+
+'''
 class HashTables:
     # create the buckets for the hash table
     def __init__(self, size=10):
